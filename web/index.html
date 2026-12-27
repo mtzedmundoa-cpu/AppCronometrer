@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>CronoPlan — Planeador con Cuenta Regresiva</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles.css" />
+  <!-- Google Identity Services (carga asíncrona opcional para sincronizar con Google Calendar) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="./icon.svg" alt="CronoPlan" />
+        <div>
+          <h1>CronoPlan</h1>
+          <p>Calendario + Cuenta Regresiva Psicológica (PWA)</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btnInstallPwa" class="btn" style="display:none;">⬇ Instalar App</button>
+        <button id="btnFloatingGadget" class="btn btn-gadget">⏱ Gadget Flotante</button>
+        <button id="btnFocusMode" class="btn">📱 Pantalla Enfoque</button>
+        <button id="btnNewActivity" class="btn btn-primary">+ Nueva Actividad</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="dashboard">⏱ Cuenta Regresiva</button>
+      <button class="tab-btn" data-tab="calendar">📅 Calendario</button>
+      <button class="tab-btn" data-tab="settings">☁ Google y Gadget</button>
+    </nav>
+
+    <!-- TAB 1: COUNTDOWN DASHBOARD -->
+    <section id="tab-dashboard" class="view-panel active">
+      <div id="heroContainer"></div>
+
+      <div class="filter-row" id="filterRow">
+        <button class="chip active" data-filter="all">Todas</button>
+        <button class="chip" data-filter="urgent">Urgentes</button>
+        <button class="chip" data-filter="today">Hoy</button>
+        <button class="chip" data-filter="completed">Completadas</button>
+      </div>
+
+      <div id="activityList" class="activity-list"></div>
+    </section>
+
+    <!-- TAB 2: CALENDAR -->
+    <section id="tab-calendar" class="view-panel">
+      <div class="calendar-card">
+        <div class="cal-header">
+          <button id="btnPrevMonth" class="btn btn-sm">◀</button>
+          <div id="calMonthLabel" class="cal-month"></div>
+          <button id="btnNextMonth" class="btn btn-sm">▶</button>
+        </div>
+        <div class="cal-weekdays">
+          <div>L</div><div>M</div><div>X</div><div>J</div><div>V</div><div>S</div><div>D</div>
+        </div>
+        <div id="calGrid" class="cal-grid"></div>
+      </div>
+
+      <div class="topbar" style="margin-bottom:12px;">
+        <h2 id="selectedDayTitle" style="font-size:1.1rem;text-transform:capitalize;"></h2>
+        <button id="btnAddOnSelectedDay" class="btn btn-sm btn-primary">+ Programar aquí</button>
+      </div>
+      <div id="selectedDayList" class="activity-list"></div>
+    </section>
+
+    <!-- TAB 3: GOOGLE CALENDAR & GADGET SETTINGS -->
+    <section id="tab-settings" class="view-panel">
+      <div class="settings-grid">
+        <div class="panel-card">
+          <h2>☁ Sincronización con Google Calendar</h2>
+          <p class="desc">
+            Conecta tu cuenta de Google para sincronizar tus actividades en ambos sentidos (leer, crear, actualizar y eliminar eventos). Mientras tanto, todo se guarda automáticamente en tu dispositivo.
+          </p>
+
+          <div class="field">
+            <label for="inputGoogleClientId">Google OAuth Web Client ID</label>
+            <input id="inputGoogleClientId" type="text" placeholder="1234567890-xxxx.apps.googleusercontent.com" />
+          </div>
+
+          <p id="syncStatusText" class="desc" style="color:#e2e8f0;font-weight:600;"></p>
+
+          <div class="hero-actions">
+            <button id="btnSaveClientId" class="btn">Guardar Client ID</button>
+            <button id="btnGoogleConnect" class="btn btn-primary">Conectar Google</button>
+            <button id="btnGoogleSyncNow" class="btn" style="display:none;">↻ Sincronizar ahora</button>
+            <button id="btnGoogleDisconnect" class="btn btn-danger" style="display:none;">Desconectar</button>
+          </div>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;" />
+          <div class="hero-actions">
+            <button id="btnExportIcs" class="btn btn-sm">📤 Exportar calendario (.ics)</button>
+            <button id="btnResetSamples" class="btn btn-sm">🔄 Restaurar ejemplos</button>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h2>🎨 Semáforo Psicológico y Gadget</h2>
+          <p class="desc">
+            Tanto la app como el <strong>Gadget Flotante</strong> y el <strong>Modo Pantalla de Enfoque</strong> cambian de color automáticamente conforme disminuye tu margen de tiempo:
+          </p>
+
+          <div class="legend-item green">
+            <span><strong>Verde · En tiempo</strong> (> 50% y > 2h)</span>
+            <span style="font-family:var(--mono);font-weight:800;color:#34d399;">05:42:10</span>
+          </div>
+          <div class="legend-item yellow">
+            <span><strong>Amarillo · Atención</strong> (20%–50% o &lt; 2h)</span>
+            <span style="font-family:var(--mono);font-weight:800;color:#fbbf24;">01:18:45</span>
+          </div>
+          <div class="legend-item red">
+            <span><strong>Rojo · ¡Urgente!</strong> (&lt; 20% o &lt; 30 min)</span>
+            <span style="font-family:var(--mono);font-weight:800;color:#f87171;">00:18:09</span>
+          </div>
+
+          <div class="hero-actions" style="margin-top:14px;">
+            <button id="btnSettingsOpenGadget" class="btn btn-gadget">⏱ Abrir Gadget Flotante</button>
+            <button id="btnSettingsFocusMode" class="btn">📱 Pantalla Enfoque</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL: CREATE / EDIT ACTIVITY -->
+  <div id="editorBackdrop" class="modal-backdrop">
+    <div class="modal">
+      <h2 id="editorTitle">Nueva Actividad</h2>
+      <form id="editorForm">
+        <input type="hidden" id="editId" />
+
+        <div class="field">
+          <label for="editTitle">Título de la actividad o entrega *</label>
+          <input id="editTitle" type="text" required placeholder="Ej. Entregar proyecto final" />
+        </div>
+
+        <div class="field">
+          <label for="editDescription">Notas / detalles</label>
+          <textarea id="editDescription" rows="2" placeholder="Detalles opcionales..."></textarea>
+        </div>
+
+        <div class="field">
+          <label for="editCategory">Categoría</label>
+          <select id="editCategory">
+            <option value="Entrega">Entrega</option>
+            <option value="Trabajo">Trabajo</option>
+            <option value="Estudio">Estudio</option>
+            <option value="Reunión">Reunión</option>
+            <option value="Personal">Personal</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Atajos rápidos de tiempo límite</label>
+          <div class="preset-row">
+            <button type="button" class="btn btn-sm preset-btn" data-mins="25">+25 min</button>
+            <button type="button" class="btn btn-sm preset-btn" data-mins="60">+1 h</button>
+            <button type="button" class="btn btn-sm preset-btn" data-mins="180">+3 h</button>
+            <button type="button" class="btn btn-sm preset-btn" data-mins="1440">+1 día</button>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="field">
+            <label for="editStart">Inicio</label>
+            <input id="editStart" type="datetime-local" required />
+          </div>
+          <div class="field">
+            <label for="editEnd">Fecha límite</label>
+            <input id="editEnd" type="datetime-local" required />
+          </div>
+        </div>
+
+        <label style="display:flex;align-items:center;gap:10px;margin:8px 0;cursor:pointer;font-size:0.9rem;">
+          <input id="editPinned" type="checkbox" style="width:18px;height:18px;" />
+          <span><strong>Fijar en el Gadget</strong> (priorizar esta cuenta regresiva)</span>
+        </label>
+
+        <div class="modal-footer">
+          <button type="button" id="btnDeleteActivity" class="btn btn-danger" style="display:none;">Eliminar</button>
+          <div style="display:flex;gap:8px;margin-left:auto;">
+            <button type="button" id="btnCancelEditor" class="btn">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Guardar</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN FOCUS MODE (ALWAYS-ON FOR MOBILE / DESK) -->
+  <div id="focusOverlay" class="focus-overlay">
+    <div id="focusBadge" class="badge green">EN TIEMPO</div>
+    <h2 id="focusTitle" style="font-size:1.7rem;margin-top:14px;max-width:720px;"></h2>
+    <div id="focusTimer" class="focus-timer">00:00:00</div>
+    <div class="progress-track focus-bar">
+      <div id="focusProgress" class="progress-fill green" style="width:100%;"></div>
+    </div>
+    <p id="focusSubtitle" style="color:#cbd5e1;margin:12px 0 24px;font-size:0.95rem;"></p>
+    <div class="hero-actions" style="justify-content:center;">
+      <button id="btnFocusComplete" class="btn btn-gadget">✓ Marcar como concluida</button>
+      <button id="btnFocusNext" class="btn">Siguiente ▸</button>
+      <button id="btnCloseFocus" class="btn">✕ Salir</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

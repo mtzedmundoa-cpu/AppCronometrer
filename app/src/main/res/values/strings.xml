@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CronoPlan</string>
+    <string name="widget_name">CronoPlan · Cuenta Regresiva</string>
+    <string name="widget_description">Muestra tu actividad más urgente en tiempo regresivo con barra de progreso y cambio de color (verde, amarillo, rojo).</string>
+</resources>

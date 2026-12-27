@@ -1,0 +1,15 @@
+# Android / Gradle
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+captures/
+.cxx/
+
+# OS & Node
+.DS_Store
+Thumbs.db
+node_modules/
+*.log
