@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cronoplan-pwa-v2';
+const CACHE_NAME = 'cronoplan-pwa-v3';
 const ASSETS = [
   './',
   './index.html',

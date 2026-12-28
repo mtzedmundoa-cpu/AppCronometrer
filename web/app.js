@@ -3,6 +3,7 @@
 
   const STORAGE_KEY = 'cronoplan_activities_v1';
   const SYNC_META_KEY = 'cronoplan_sync_meta_v1';
+  const DEFAULT_GOOGLE_CLIENT_ID = '1006522065437-7gfquu0vedqlr7i4gag9ved3res5i746.apps.googleusercontent.com';
   const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar';
   const CALENDAR_API = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
 
@@ -199,14 +200,17 @@
 
   function loadSyncMeta() {
     try {
-      return JSON.parse(localStorage.getItem(SYNC_META_KEY)) || {
-        clientId: '',
-        lastSync: 0,
-        statusText: 'Modo local activo (sin cuenta de Google conectada)'
-      };
-    } catch {
-      return { clientId: '', lastSync: 0, statusText: 'Modo local activo' };
-    }
+      const parsed = JSON.parse(localStorage.getItem(SYNC_META_KEY));
+      if (parsed) {
+        if (!parsed.clientId) parsed.clientId = DEFAULT_GOOGLE_CLIENT_ID;
+        return parsed;
+      }
+    } catch { /* ignore */ }
+    return {
+      clientId: DEFAULT_GOOGLE_CLIENT_ID,
+      lastSync: 0,
+      statusText: 'Listo para conectar con Google Calendar (modo local activo)'
+    };
   }
 
   function saveSyncMeta() {
